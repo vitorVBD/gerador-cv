@@ -63,6 +63,7 @@ type SetupFormProps = {
   onSubmit: () => void;
   submitting: boolean;
   error: string | null;
+  errorHelpUrl?: string | null;
   canReturnToReview: boolean;
   onReturnToReview: () => void;
 };
@@ -77,6 +78,7 @@ export function SetupForm({
   onSubmit,
   submitting,
   error,
+  errorHelpUrl,
   canReturnToReview,
   onReturnToReview,
 }: SetupFormProps) {
@@ -218,7 +220,7 @@ export function SetupForm({
                 </label>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
                   onClick={() => onBaseResumeChange(null)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -266,6 +268,19 @@ export function SetupForm({
       {error ? (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
+          {errorHelpUrl ? (
+            <>
+              {" "}
+              <a
+                href={errorHelpUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="cursor-pointer font-medium underline underline-offset-2"
+              >
+                Abrir a cobrança da OpenAI
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
 
@@ -273,7 +288,7 @@ export function SetupForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-teal-900 px-5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-stone-400"
+          className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-teal-900 px-5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-stone-400"
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {submitting ? "Analisando currículo..." : "Analisar e Adaptar Currículo"}
@@ -281,7 +296,7 @@ export function SetupForm({
         {canReturnToReview ? (
           <button
             type="button"
-            className="h-12 rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+            className="h-12 cursor-pointer rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
             onClick={onReturnToReview}
           >
             Voltar à revisão

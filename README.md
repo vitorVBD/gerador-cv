@@ -99,8 +99,9 @@ As chaves locais são `ats-resume-tailor:profile` e `ats-resume-tailor:base-resu
 ## Limites e erros comuns
 
 - PDF maior que 5 MB, arquivo que não é PDF ou PDF sem texto retornam erro na extração. Nesse caso, troque o arquivo por um PDF com texto selecionável.
-- Sem `OPENAI_API_KEY`, a análise responde que a chave não está configurada. Crie o `.env.local` e reinicie o `npm run dev`.
-- A geração usa temperatura `0.2` e resposta estruturada. Se o modelo recusar o formato ou a chave não tiver acesso a ele, a tela mostra que não foi possível gerar o currículo.
+- Sem `OPENAI_API_KEY`, a análise avisa que a chave não está configurada. Crie o `.env.local` e reinicie o `npm run dev`.
+- Com a chave recusada, a tela pede para conferir `OPENAI_API_KEY`. Com créditos ou cota esgotados, avisa que o saldo acabou e mostra um link para a cobrança da OpenAI.
+- Se a OpenAI limitar pedidos demais por um instante, a tela pede para esperar e tentar de novo. Se o serviço estiver fora, pede para tentar em instantes.
 
 ## Mapa do código
 

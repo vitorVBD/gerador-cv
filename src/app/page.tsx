@@ -20,6 +20,21 @@ import {
 
 type Step = "setup" | "review";
 
+class RequestError extends Error {
+  helpUrl?: string;
+
+  constructor(message: string, helpUrl?: string) {
+    super(message);
+    this.name = "RequestError";
+    this.helpUrl = helpUrl;
+  }
+}
+
+function readHelpUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.startsWith("https://platform.openai.com/")) return undefined;
+  return value;
+}
+
 async function postTailored(url: string, body: unknown): Promise<TailoredResponse> {
   let response: Response;
   try {
@@ -29,7 +44,7 @@ async function postTailored(url: string, body: unknown): Promise<TailoredRespons
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("Não foi possível contatar o servidor.");
+    throw new RequestError("Não foi possível contatar o servidor.");
   }
 
   const payload: unknown = await response.json().catch(() => null);
@@ -41,7 +56,11 @@ async function postTailored(url: string, body: unknown): Promise<TailoredRespons
       typeof payload.error === "string"
         ? payload.error
         : "Não foi possível concluir a solicitação.";
-    throw new Error(message);
+    const helpUrl =
+      payload && typeof payload === "object" && "helpUrl" in payload
+        ? readHelpUrl(payload.helpUrl)
+        : undefined;
+    throw new RequestError(message, helpUrl);
   }
 
   const parsed = TailoredResponseSchema.safeParse(payload);
@@ -71,9 +90,25 @@ export default function HomePage() {
   const [submitting, setSubmitting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorHelpUrl, setErrorHelpUrl] = useState<string | null>(null);
+
+  function clearError() {
+    setError(null);
+    setErrorHelpUrl(null);
+  }
+
+  function showError(cause: unknown, fallback: string) {
+    if (cause instanceof RequestError) {
+      setError(cause.message);
+      setErrorHelpUrl(cause.helpUrl ?? null);
+      return;
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+    setErrorHelpUrl(null);
+  }
 
   async function analyze() {
-    setError(null);
+    clearError();
     if (!baseResume?.text.trim()) {
       setError("Envie o PDF do currículo base antes de analisar.");
       return;
@@ -94,7 +129,7 @@ export default function HomePage() {
       setUserAddition("");
       setStep("review");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Falha ao adaptar o currículo.");
+      showError(cause, "Falha ao adaptar o currículo.");
     } finally {
       setSubmitting(false);
     }
@@ -103,7 +138,7 @@ export default function HomePage() {
   async function refine() {
     if (!result || !baseResume?.text.trim() || !userAddition.trim()) return;
 
-    setError(null);
+    clearError();
     setUpdating(true);
     try {
       const next = await postTailored("/api/refine", {
@@ -116,7 +151,7 @@ export default function HomePage() {
       setResult(next);
       setUserAddition("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Falha ao atualizar o currículo.");
+      showError(cause, "Falha ao atualizar o currículo.");
     } finally {
       setUpdating(false);
     }
@@ -127,7 +162,7 @@ export default function HomePage() {
     if (!previous || updating) return;
     setResult(previous);
     setHistory((current) => current.slice(0, -1));
-    setError(null);
+    clearError();
   }
 
   return (
@@ -146,9 +181,9 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 hover:bg-stone-50"
               onClick={() => {
-                setError(null);
+                clearError();
                 setStep("setup");
               }}
             >
@@ -159,7 +194,7 @@ export default function HomePage() {
               <button
                 type="button"
                 disabled={updating}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400"
                 onClick={undo}
               >
                 <Undo2 className="h-4 w-4" />
@@ -184,9 +219,10 @@ export default function HomePage() {
           onSubmit={() => void analyze()}
           submitting={submitting}
           error={error}
+          errorHelpUrl={errorHelpUrl}
           canReturnToReview={result !== null}
           onReturnToReview={() => {
-            setError(null);
+            clearError();
             setStep("review");
           }}
         />
@@ -205,6 +241,7 @@ export default function HomePage() {
               onUpdate={() => void refine()}
               updating={updating}
               error={error}
+              errorHelpUrl={errorHelpUrl}
             />
           </div>
         </div>

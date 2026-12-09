@@ -14,6 +14,7 @@ type AnalysisPanelProps = {
   onUpdate: () => void;
   updating: boolean;
   error: string | null;
+  errorHelpUrl?: string | null;
 };
 
 function matchTone(value: number) {
@@ -50,6 +51,7 @@ export function AnalysisPanel({
   onUpdate,
   updating,
   error,
+  errorHelpUrl,
 }: AnalysisPanelProps) {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -210,13 +212,26 @@ export function AnalysisPanel({
         {error || pdfError ? (
           <p role="alert" className="mt-2 text-sm text-red-700">
             {error || pdfError}
+            {error && errorHelpUrl ? (
+              <>
+                {" "}
+                <a
+                  href={errorHelpUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="cursor-pointer font-medium underline underline-offset-2"
+                >
+                  Abrir a cobrança da OpenAI
+                </a>
+              </>
+            ) : null}
           </p>
         ) : null}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="submit"
             disabled={!canUpdate}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-900 px-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-stone-300"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-teal-900 px-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-stone-300"
           >
             {updating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {updating ? "Atualizando" : "Atualizar"}
@@ -224,7 +239,7 @@ export function AnalysisPanel({
           <button
             type="button"
             disabled={busy}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-400"
             onClick={() => void downloadPdf()}
           >
             {pdfLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

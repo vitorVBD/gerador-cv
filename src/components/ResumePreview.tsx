@@ -60,7 +60,7 @@ export function ResumePreview({ profile, resume }: ResumePreviewProps) {
                 {link.href ? (
                   <a
                     href={link.href}
-                    className="text-teal-900 underline-offset-2 hover:underline"
+                    className="cursor-pointer text-teal-900 underline-offset-2 hover:underline"
                     {...(link.href.startsWith("http")
                       ? { target: "_blank", rel: "noreferrer" }
                       : {})}
